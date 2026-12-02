@@ -14,7 +14,7 @@ BJT = timezone(timedelta(hours=8))
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_DIR / "data/exports"
-ACCOUNTS = ["毛毛矩阵", "抖音", "视频号", "严总", "王颖瑜伽", "黄老师"]
+ACCOUNTS = ["毛毛矩阵", "抖音", "视频号", "严总", "王颖瑜伽", "黄老师", "麦觉面板（1元5元）"]
 
 # ── 价格分档产品：瑜伽体验营按 1元/5元/9.9元/其他 区分（方便商务区分价格档） ──
 PRICE_TIER_PRODUCTS = {"【升级版】6天健康瑜伽体验营"}

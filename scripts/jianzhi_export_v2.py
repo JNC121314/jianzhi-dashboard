@@ -49,7 +49,7 @@ else:
         {"name": "严总", "phone": "18371236753", "password": "yy123456@"},
         {"name": "王颖瑜伽", "phone": "13797076665", "password": "Yy19990102@"},
         {"name": "黄老师", "phone": "17111083384", "password": "yy123456@"},
-        {"name": "麦觉面板（1元5元）", "phone": "13673467473", "password": "Jianzhi123"},
+        {"name": "麦觉面板（1元5元）", "phone": "13673467473", "password": "Jianzhi123@"},
     ]
 
 MAX_CAPTCHA_RETRIES = 5

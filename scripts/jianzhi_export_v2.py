@@ -49,6 +49,7 @@ else:
         {"name": "严总", "phone": "18371236753", "password": "yy123456@"},
         {"name": "王颖瑜伽", "phone": "13797076665", "password": "Yy19990102@"},
         {"name": "黄老师", "phone": "17111083384", "password": "yy123456@"},
+        {"name": "麦觉面板（1元5元）", "phone": "13673467473", "password": "Jianzhi123"},
     ]
 
 MAX_CAPTCHA_RETRIES = 5
@@ -369,7 +370,13 @@ async def export_orders(page: Page, account_name: str) -> list:
         page.on("download", handle_download)
 
         print(f"  [导出] 点击导出按钮...")
-        await export_btn.click()
+        # 修复：导出触发下载而非导航，Playwright 默认等待导航会超时30秒并中断整个导出。
+        # no_wait_after=True 让点击后立即返回，后续靠 download 事件 + 轮询新文件捕获下载。
+        try:
+            await export_btn.click(no_wait_after=True, timeout=10000)
+        except Exception as ce:
+            # 点击动作本身可能已生效，不中断，继续等待下载事件。
+            print(f"  [导出] 点击等待异常（点击可能已生效，继续等待下载）: {str(ce)[:120]}")
         await page.wait_for_timeout(3000)
 
         # 可能弹出确认对话框

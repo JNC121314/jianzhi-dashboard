@@ -42,6 +42,7 @@ jobs:
       - name: Run data export
         env:
           ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
+          SESSIONS_JSON: ${{ secrets.SESSIONS_JSON }}
         run: python scripts/jianzhi_export_v2.py
 
       - name: Generate dashboard HTML

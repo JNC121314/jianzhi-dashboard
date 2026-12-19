@@ -8,6 +8,7 @@
 
 import asyncio
 import os
+import sys
 import time
 import json
 import re
@@ -55,6 +56,17 @@ else:
 MAX_CAPTCHA_RETRIES = 5
 MAX_LOGIN_RETRIES = 3
 
+
+# 可选：预登录态（由本机人工通过安全验证后导出的 Playwright storage_state，按账号名映射）
+SESSIONS_JSON = os.environ.get("SESSIONS_JSON", "")
+SESSIONS = {}
+if SESSIONS_JSON:
+    try:
+        _raw_sessions = json.loads(SESSIONS_JSON)
+        if isinstance(_raw_sessions, dict):
+            SESSIONS = _raw_sessions
+    except Exception as e:
+        print(f"⚠️ SESSIONS_JSON 解析失败: {e}")
 
 # ============================================================
 # 验证码处理 (纯 OCR，无人工交互)
@@ -425,6 +437,21 @@ async def process_account(p: object, account: dict) -> list:
             "--no-sandbox",  # GitHub Actions 需要
         ],
     )
+    # 注入 SESSIONS_JSON 中对应账号的登录态（cookie + localStorage）
+    _st = SESSIONS.get(name)
+    if isinstance(_st, dict):
+        try:
+            _cookies = _st.get("cookies") or []
+            if _cookies:
+                await context.add_cookies(_cookies)
+            _origins = _st.get("origins") or []
+            _entries = {o.get("origin"): o.get("localStorage", []) for o in _origins if o.get("origin")}
+            if _entries:
+                _js = "(() => { try { const M = " + json.dumps(_entries, ensure_ascii=False) + "; const a = M[location.origin]; if (a) { for (const x of a) localStorage.setItem(x.name, x.value); } } catch (e) {} })();"
+                await context.add_init_script(_js)
+            print(f"  [会话] 已注入预登录态: cookies={len(_cookies)}, origins={len(_entries)}")
+        except Exception as e:
+            print(f"  [会话] ⚠️ 注入登录态失败: {e}")
     page = await context.new_page()
 
     try:
@@ -475,10 +502,12 @@ async def main():
         print("❌ 无可用账号，请设置 ACCOUNTS_JSON 环境变量")
         return []
 
+    account_results = {}
     async with async_playwright() as p:
         all_files = []
         for account in ACCOUNTS:
             files = await process_account(p, account)
+            account_results[account["name"]] = files
             all_files.extend(files)
             await asyncio.sleep(2)
 
@@ -490,13 +519,19 @@ async def main():
     print(f"{'='*60}")
 
     # 保存结果清单
+    missing_accounts = [n for n, fs in account_results.items() if not fs]
     result_path = DATA_DIR / "export_results.json"
     result_path.write_text(json.dumps({
         "timestamp": datetime.now().isoformat(),
         "files": all_files,
         "accounts": [a["name"] for a in ACCOUNTS],
+        "missing_accounts": missing_accounts,
     }, ensure_ascii=False, indent=2))
     print(f"📝 结果清单: {result_path}")
+
+    if missing_accounts:
+        print(f"❌ 以下账号未导出任何文件，本次日报中止（不生成看板/不推送）: {missing_accounts}")
+        sys.exit(1)
 
     return all_files
 
